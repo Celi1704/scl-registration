@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCL Summer Event — Registration</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2230;
+    --border: #2a2f42;
+    --accent: #e8c84a;
+    --accent2: #4a9ee8;
+    --text: #eef0f7;
+    --muted: #7b8099;
+    --danger: #e85a4a;
+    --success: #4ae89a;
+    --radius: 12px;
+  }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: Arial, sans-serif;
+    min-height: 100vh; padding: 40px 20px 80px;
+  }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; z-index: 0;
+  }
+
+  .container { max-width: 940px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header { margin-bottom: 36px; padding-bottom: 28px; border-bottom: 1px solid var(--border); }
+
+  .eyebrow {
+    letter-spacing: 0.25em; font-size: 13px;
+    color: var(--accent); margin-bottom: 10px;
+    font-weight: 700; text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(42px, 7vw, 80px); line-height: 0.95;
+    letter-spacing: 0.02em; color: var(--text); cursor: default;
+    font-weight: 900; text-transform: uppercase;
+  }
+  h1 span { color: var(--accent); }
+
+  .subtitle { margin-top: 14px; color: var(--muted); font-size: 15px; font-weight: 300; letter-spacing: 0.02em; }
+
+  .tab-bar {
+    display: flex; gap: 4px; margin-bottom: 36px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px; width: -moz-fit-content; width: fit-content;
+  }
+  .tab-btn {
+    background: transparent; border: none; color: var(--muted);
+    font-family: Arial, sans-serif; font-size: 14px; font-weight: 500;
+    padding: 9px 22px; border-radius: 7px; cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+  .tab-btn.active { background: var(--surface2); color: var(--text); }
+  .tab-btn:hover { color: var(--text); }
+
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* Form */
+  .name-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px 32px; margin-bottom: 40px;
+    display: flex; align-items: center; gap: 20px;
+  }
+  .name-section label {
+    font-weight: 700; font-size: 13px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted); white-space: nowrap;
+  }
+  .name-section input {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; color: var(--text);
+    font-family: Arial, sans-serif; font-size: 16px;
+    transition: border-color 0.2s; outline: none;
+  }
+  .name-section input:focus { border-color: var(--accent); }
+  .name-section input::placeholder { color: var(--muted); }
+
+  .day-block { margin-bottom: 44px; }
+  .day-header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 20px; }
+  .day-label { font-size: 26px; letter-spacing: 0.06em; font-weight: 900; text-transform: uppercase; }
+  .day-label.tue { color: var(--accent); }
+  .day-label.wed { color: var(--accent2); }
+  .day-meta { font-size: 13px; color: var(--muted); font-weight: 300; }
+
+  .sessions-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+  .session-card {
+    background: var(--surface); border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 22px 20px; cursor: pointer;
+    position: relative;
+  }
+  .session-card:hover { border-color: var(--muted); }
+  .session-card.selected.tue-card  { border-color: var(--accent);  background: rgba(232,200,74,0.07); }
+  .session-card.selected.wed-card  { border-color: var(--accent2); background: rgba(74,158,232,0.07); }
+  .session-card.full { opacity: 0.4; cursor: not-allowed; }
+
+  .session-tag {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 12px;
+  }
+  .tue-tag   { background: rgba(232,200,74,0.15); color: var(--accent); }
+  .wed-tag   { background: rgba(74,158,232,0.15); color: var(--accent2); }
+  .visit-tag { background: rgba(78,200,140,0.15); color: var(--success); }
+
+  .session-name { font-size: 15px; font-weight: 700; line-height: 1.3; margin-bottom: 14px; }
+  .session-time { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+
+  .capacity-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-bottom: 6px; }
+  .capacity-bar { height: 100%; border-radius: 2px; transition: width 0.4s; }
+  .tue-bar   { background: var(--accent); }
+  .wed-bar   { background: var(--accent2); }
+  .visit-bar { background: var(--success); }
+
+  .capacity-text { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  .full-badge {
+    position: absolute; top: 12px; right: 12px; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    background: var(--danger); color: white; padding: 2px 7px; border-radius: 4px;
+  }
+  .check-icon {
+    position: absolute; top: 12px; right: 12px; width: 22px; height: 22px;
+    border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .selected .check-icon { display: flex; }
+  .tue-card.selected .check-icon  { background: var(--accent);  color: #000; }
+  .wed-card.selected .check-icon  { background: var(--accent2); color: #000; }
+
+  .submit-section { margin-top: 48px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .submit-btn {
+    background: var(--accent); color: #000; border: none; border-radius: 8px;
+    padding: 16px 52px; font-family: Arial, sans-serif; font-weight: 900;
+    font-size: 18px; letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .submit-btn:hover   { opacity: 0.88; }
+  .submit-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .status-msg { font-size: 14px; color: var(--muted); text-align: center; }
+
+  /* Confirmation */
+  .confirmation {
+    display: none; text-align: center; padding: 80px 40px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .confirmation.visible { display: block; }
+  .confirmation-icon { font-size: 52px; margin-bottom: 20px; }
+  .confirmation h2 { font-size: 32px; letter-spacing: 0.05em; margin-bottom: 12px; font-weight: 900; text-transform: uppercase; }
+  .confirmation p { color: var(--muted); font-size: 15px; line-height: 1.7; }
+  .conf-summary { margin-top: 28px; display: inline-flex; flex-direction: column; gap: 10px; text-align: left; }
+  .conf-item { background: var(--surface2); border-radius: 8px; padding: 12px 20px; font-size: 14px; }
+  .conf-item strong { color: var(--accent); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 28px; font-size: 14px;
+    transition: transform 0.35s; z-index: 999; white-space: nowrap;
+  }
+  .toast.show    { transform: translateX(-50%) translateY(0); }
+  .toast.success { border-color: var(--success); color: var(--success); }
+  .toast.error   { border-color: var(--danger);  color: var(--danger);  }
+
+  /* Admin */
+  .admin-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; }
+  .admin-title { font-size: 20px; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+
+  .refresh-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 8px 18px; font-family: Arial, sans-serif;
+    font-size: 13px; cursor: pointer; transition: border-color 0.2s;
+  }
+  .refresh-btn:hover { border-color: var(--muted); }
+
+  .summary-section { margin-bottom: 44px; }
+  .summary-section h3 { font-size: 18px; letter-spacing: 0.08em; margin-bottom: 16px; font-weight: 700; text-transform: uppercase; }
+  .summary-section h3.tue-h { color: var(--accent); }
+  .summary-section h3.wed-h { color: var(--accent2); }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .summary-card .s-name { font-size: 13px; font-weight: 700; margin-bottom: 10px; line-height: 1.3; }
+  .summary-card .s-count { font-size: 32px; letter-spacing: 0.04em; line-height: 1; margin-bottom: 4px; font-weight: 900; }
+  .summary-card .s-cap { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+  .s-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+  .s-bar { height: 100%; border-radius: 2px; }
+  .s-bar.tue   { background: var(--accent); }
+  .s-bar.wed   { background: var(--accent2); }
+  .s-bar.visit { background: var(--success); }
+
+  .table-section { margin-bottom: 44px; }
+  .table-section h3 { font-size: 18px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 16px; font-weight: 700; text-transform: uppercase; }
+
+  .reg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .reg-table th {
+    text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .reg-table td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  .reg-table tr:hover td { background: var(--surface2); }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; }
+  .pill.tue-pill   { background: rgba(232,200,74,0.15); color: var(--accent); }
+  .pill.wed-pill   { background: rgba(74,158,232,0.15); color: var(--accent2); }
+  .pill.visit-pill { background: rgba(78,200,140,0.15); color: var(--success); }
+  .ts-cell { color: var(--muted); font-size: 11px; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); font-size: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .empty-state .big { font-size: 32px; margin-bottom: 10px; }
+
+  .session-list-section { margin-bottom: 44px; }
+  .session-list-section h3 { font-size: 18px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 16px; font-weight: 700; text-transform: uppercase; }
+
+  .session-breakdown { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
+  .session-breakdown-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .session-breakdown-header:hover { background: var(--surface2); }
+  .sb-title { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .sb-count { font-size: 13px; color: var(--muted); }
+  .session-breakdown-body { display: none; }
+  .session-breakdown-body.open { display: block; }
+  .sb-registrant { padding: 10px 20px; font-size: 13px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .sb-registrant:last-child { border-bottom: none; }
+  .sb-num { color: var(--muted); font-size: 11px; width: 24px; flex-shrink: 0; }
+
+  .loading-msg { color: var(--muted); font-size: 14px; padding: 20px 0; }
+
+  .export-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    border-radius: 8px; padding: 7px 16px; font-family: Arial, sans-serif;
+    font-size: 12px; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+  }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .notice-bar {
+    background: rgba(74,158,232,0.08); border: 1px solid rgba(74,158,232,0.25);
+    border-radius: 8px; padding: 10px 16px; margin-bottom: 28px;
+    font-size: 12px; color: var(--accent2); line-height: 1.5;
+  }
+
+  /* Password overlay */
+  .pw-overlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(13,15,20,0.93);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pw-overlay.hidden { display: none; }
+  .pw-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 44px 48px; width: 360px; text-align: center;
+  }
+  .pw-lock { font-size: 36px; margin-bottom: 14px; }
+  .pw-box h2 { font-size: 24px; letter-spacing: 0.08em; margin-bottom: 6px; font-weight: 900; text-transform: uppercase; }
+  .pw-box p  { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .pw-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 16px; color: var(--text);
+    font-family: Arial, sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.2s; margin-bottom: 12px; text-align: center;
+  }
+  .pw-input:focus { border-color: var(--accent); }
+  .pw-input.wrong { border-color: var(--danger); }
+  .pw-btn {
+    width: 100%; background: var(--accent); color: #000; border: none;
+    border-radius: 8px; padding: 13px; font-family: Arial, sans-serif; font-weight: 900;
+    font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  }
+  .pw-btn:hover { opacity: 0.88; }
+  .pw-error { color: var(--danger); font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .pw-cancel { margin-top: 14px; font-size: 12px; color: var(--muted); cursor: pointer; text-decoration: underline; display: inline-block; }
+  .pw-cancel:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- Password overlay -->
+<div class="pw-overlay hidden" id="pwOverlay">
+  <div class="pw-box">
+    <div class="pw-lock">&#128274;</div>
+    <h2>Admin Access</h2>
+    <p>Enter the password to view the dashboard.</p>
+    <input class="pw-input" type="password" id="pwInput" placeholder="Password"
+      onkeydown="if(event.key==='Enter')checkPassword()">
+    <button class="pw-btn" onclick="checkPassword()">Unlock</button>
+    <div class="pw-error" id="pwError"></div>
+    <span class="pw-cancel" onclick="closePwOverlay()">Cancel</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <header>
+    <div class="eyebrow">SCL Summer Event &middot; Bayer</div>
+    <h1 ondblclick="showPwOverlay()">Session<br><span>Registration</span></h1>
+    <p class="subtitle">Select one session per day &nbsp;&middot;&nbsp; Spots are limited &nbsp;&middot;&nbsp; June 16&ndash;17, 2026</p>
+  </header>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('register')">&#128203; Register</button>
+    <button class="tab-btn" id="adminTabBtn" onclick="switchTab('admin')" style="display:none">&#128202; Admin Dashboard</button>
+  </div>
+
+  <!-- REGISTER TAB -->
+  <div class="tab-pane active" id="tab-register">
+    <div id="formView">
+      <div class="name-section">
+        <label>Your Name</label>
+        <input type="text" id="nameInput" placeholder="Enter your full name" autocomplete="off">
+      </div>
+
+      <div class="day-block">
+        <div class="day-header">
+          <div class="day-label tue">Tuesday &middot; June 16</div>
+          <div class="day-meta">Choose one session</div>
+        </div>
+        <div class="sessions-grid" id="tueSessions"></div>
+      </div>
+
+      <div class="day-block">
+        <div class="day-header">
+          <div class="day-label wed">Wednesday &middot; June 17</div>
+          <div class="day-meta">Choose one session</div>
+        </div>
+        <div class="sessions-grid" id="wedSessions"></div>
+      </div>
+
+      <div class="submit-section">
+        <button class="submit-btn" id="submitBtn" disabled>Confirm Registration</button>
+        <div class="status-msg" id="statusMsg">Please enter your name and select one session per day.</div>
+      </div>
+    </div>
+
+    <div class="confirmation" id="confirmView">
+      <div class="confirmation-icon">&#9989;</div>
+      <h2>You're registered!</h2>
+      <p id="confName"></p>
+      <div class="conf-summary" id="confSessions"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN TAB -->
+  <div class="tab-pane" id="tab-admin">
+    <div class="notice-bar">
+      &#8505; Registrations are stored in this browser's local storage. To collect responses from multiple computers, open this file on a shared machine (e.g. a kiosk PC), or export to Excel regularly.
+    </div>
+    <div class="admin-header-row">
+      <div class="admin-title">Registration Overview</div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="export-btn" onclick="exportExcel()">&#11015; Export to Excel</button>
+        <button class="refresh-btn" onclick="loadAdmin()">&#8635; Refresh</button>
+      </div>
+    </div>
+    <div id="adminContent"><div class="loading-msg">Loading registrations...</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var SESSIONS = {
+  tuesday: [
+    { id: 'tue_core',   name: 'CORE',                            tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'tue'   },
+    { id: 'tue_launch', name: 'Launch Overview',                 tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'tue'   },
+    { id: 'tue_talent', name: 'Talent Development & Management', tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'tue'   },
+    { id: 'tue_lev',    name: 'Leverkusen Warehouse Visit',      tag: 'Site Visit',   time: '13:00 - 15:00', cap: 15, color: 'visit' }
+  ],
+  wednesday: [
+    { id: 'wed_pss',   name: 'PSS for Site Logistics',          tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'wed' },
+    { id: 'wed_vsu',   name: 'Value Stream Understanding',       tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'wed' },
+    { id: 'wed_swift', name: 'SWIFT',                            tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'wed' },
+    { id: 'wed_asund', name: 'Asundexian Deep Dive',             tag: 'Master Class', time: '13:00 - 14:30', cap: 20, color: 'wed' }
+  ]
+};
+
+var ALL_SESSIONS = SESSIONS.tuesday.concat(SESSIONS.wednesday);
+var LS_REGS_KEY  = 'scl2026_registrations';
+var LS_COUNTS_KEY = 'scl2026_counts';
+var ADMIN_PW = 'SCL_Master Class registration_Summer event2026';
+
+var counts   = {};
+var selected = { tuesday: null, wednesday: null };
+var adminUnlocked = false;
+
+// ── localStorage helpers ──
+function loadCounts() {
+  try { var c = localStorage.getItem(LS_COUNTS_KEY); return c ? JSON.parse(c) : {}; } catch(e) { return {}; }
+}
+function saveCounts(c) {
+  try { localStorage.setItem(LS_COUNTS_KEY, JSON.stringify(c)); } catch(e) {}
+}
+function loadRegistrations() {
+  try { var r = localStorage.getItem(LS_REGS_KEY); return r ? JSON.parse(r) : []; } catch(e) { return []; }
+}
+function saveRegistrations(regs) {
+  try { localStorage.setItem(LS_REGS_KEY, JSON.stringify(regs)); } catch(e) {}
+}
+
+function getCount(id) { return counts[id] || 0; }
+
+function incrementCount(id) {
+  counts[id] = (counts[id] || 0) + 1;
+  saveCounts(counts);
+}
+
+function addRegistration(name, tue, wed) {
+  var regs = loadRegistrations();
+  regs.push({ name: name, tue: tue, wed: wed, ts: new Date().toISOString() });
+  saveRegistrations(regs);
+}
+
+// ── Password ──
+function showPwOverlay() {
+  if (adminUnlocked) { switchTab('admin'); return; }
+  document.getElementById('pwInput').value = '';
+  document.getElementById('pwError').textContent = '';
+  document.getElementById('pwInput').className = 'pw-input';
+  document.getElementById('pwOverlay').className = 'pw-overlay';
+  setTimeout(function() { document.getElementById('pwInput').focus(); }, 50);
+}
+function closePwOverlay() {
+  document.getElementById('pwOverlay').className = 'pw-overlay hidden';
+}
+function checkPassword() {
+  var val = document.getElementById('pwInput').value;
+  if (val === ADMIN_PW) {
+    adminUnlocked = true;
+    document.getElementById('adminTabBtn').style.display = '';
+    closePwOverlay();
+    switchTab('admin');
+  } else {
+    document.getElementById('pwInput').className = 'pw-input wrong';
+    document.getElementById('pwError').textContent = 'Incorrect password. Try again.';
+    document.getElementById('pwInput').value = '';
+  }
+}
+
+// ── Tab switching ──
+function switchTab(tab) {
+  var btns = document.querySelectorAll('.tab-btn');
+  btns[0].className = 'tab-btn' + (tab === 'register' ? ' active' : '');
+  btns[1].className = 'tab-btn' + (tab === 'admin'    ? ' active' : '');
+  document.getElementById('tab-register').className = 'tab-pane' + (tab === 'register' ? ' active' : '');
+  document.getElementById('tab-admin').className    = 'tab-pane' + (tab === 'admin'    ? ' active' : '');
+  if (tab === 'admin') loadAdmin();
+}
+
+// ── Card rendering ──
+function getSessionById(id) {
+  for (var i = 0; i < ALL_SESSIONS.length; i++) { if (ALL_SESSIONS[i].id === id) return ALL_SESSIONS[i]; }
+  return null;
+}
+
+function renderCard(session, day) {
+  var count    = getCount(session.id);
+  var isFull   = count >= session.cap;
+  var isSel    = selected[day] === session.id;
+  var pct      = Math.min(100, Math.round(count / session.cap * 100));
+  var remaining = session.cap - count;
+  var cardClass = session.color === 'wed' ? 'wed-card' : 'tue-card';
+  var tagClass  = session.color === 'visit' ? 'visit-tag' : (session.color === 'wed' ? 'wed-tag' : 'tue-tag');
+  var barClass  = session.color === 'visit' ? 'visit-bar' : (session.color === 'wed' ? 'wed-bar' : 'tue-bar');
+  var fullBadge = isFull ? '<span class="full-badge">Full</span>' : '';
+  var checkIcon = '<span class="check-icon">&#10003;</span>';
+  var spotsText = isFull ? 'No spots left' : (remaining + ' spot' + (remaining !== 1 ? 's' : '') + ' left');
+
+  return '<div class="session-card ' + cardClass + (isFull ? ' full' : '') + (isSel ? ' selected' : '') + '"'
+    + ' onclick="selectSession(\'' + day + '\',\'' + session.id + '\',' + isFull + ')">'
+    + fullBadge + checkIcon
+    + '<div class="session-tag ' + tagClass + '">' + session.tag + '</div>'
+    + '<div class="session-name">' + session.name + '</div>'
+    + '<div class="session-time">&#128336; ' + session.time + '</div>'
+    + '<div class="capacity-bar-wrap"><div class="capacity-bar ' + barClass + '" style="width:' + pct + '%"></div></div>'
+    + '<div class="capacity-text"><span>' + spotsText + '</span><span>' + count + '/' + session.cap + '</span></div>'
+    + '</div>';
+}
+
+function renderAll() {
+  var tue = ''; for (var i=0;i<SESSIONS.tuesday.length;i++)   tue += renderCard(SESSIONS.tuesday[i],   'tuesday');
+  var wed = ''; for (var i=0;i<SESSIONS.wednesday.length;i++) wed += renderCard(SESSIONS.wednesday[i], 'wednesday');
+  document.getElementById('tueSessions').innerHTML = tue;
+  document.getElementById('wedSessions').innerHTML = wed;
+  updateSubmitState();
+}
+
+function selectSession(day, id, isFull) {
+  if (isFull) return;
+  selected[day] = (selected[day] === id) ? null : id;
+  renderAll();
+}
+
+function updateSubmitState() {
+  var name = document.getElementById('nameInput').value.trim();
+  var btn  = document.getElementById('submitBtn');
+  var msg  = document.getElementById('statusMsg');
+  var ready = name && selected.tuesday && selected.wednesday;
+  btn.disabled = !ready;
+  if (!name)                  msg.textContent = 'Please enter your name to continue.';
+  else if (!selected.tuesday)  msg.textContent = 'Please select a Tuesday session.';
+  else if (!selected.wednesday) msg.textContent = 'Please select a Wednesday session.';
+  else                         msg.textContent = 'All set - confirm your registration below.';
+}
+
+function showToast(msg, type) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + (type || 'success') + ' show';
+  setTimeout(function() { t.className = 'toast'; }, 3000);
+}
+
+document.getElementById('nameInput').addEventListener('input', updateSubmitState);
+
+document.getElementById('submitBtn').addEventListener('click', function() {
+  var name = document.getElementById('nameInput').value.trim();
+  var btn  = document.getElementById('submitBtn');
+  btn.disabled = true; btn.textContent = 'Registering...';
+
+  // Re-check capacity from localStorage
+  counts = loadCounts();
+  var tueSess = getSessionById(selected.tuesday);
+  var wedSess = getSessionById(selected.wednesday);
+
+  if (getCount(selected.tuesday) >= tueSess.cap || getCount(selected.wednesday) >= wedSess.cap) {
+    showToast('One of your sessions just filled up. Please choose another.', 'error');
+    renderAll(); btn.disabled = false; btn.textContent = 'Confirm Registration'; return;
+  }
+
+  incrementCount(selected.tuesday);
+  incrementCount(selected.wednesday);
+  addRegistration(name, selected.tuesday, selected.wednesday);
+
+  document.getElementById('formView').style.display = 'none';
+  document.getElementById('confName').textContent = 'Hi ' + name + ', here are your registered sessions:';
+  var tS = getSessionById(selected.tuesday);
+  var wS = getSessionById(selected.wednesday);
+  document.getElementById('confSessions').innerHTML =
+    '<div class="conf-item">&#128197; <strong>Tuesday, June 16</strong> &mdash; ' + tS.name + ' &middot; ' + tS.time + '</div>' +
+    '<div class="conf-item">&#128197; <strong>Wednesday, June 17</strong> &mdash; ' + wS.name + ' &middot; ' + wS.time + '</div>';
+  document.getElementById('confirmView').className = 'confirmation visible';
+});
+
+// ── Admin ──
+function loadAdmin() {
+  document.getElementById('adminContent').innerHTML = '<div class="loading-msg">Loading...</div>';
+  counts = loadCounts();
+  var regs = loadRegistrations();
+  regs.sort(function(a,b){ return new Date(a.ts) - new Date(b.ts); });
+
+  var bySession = {};
+  for (var i=0;i<ALL_SESSIONS.length;i++) bySession[ALL_SESSIONS[i].id] = [];
+  for (var i=0;i<regs.length;i++) {
+    if (regs[i].tue && bySession[regs[i].tue]) bySession[regs[i].tue].push(regs[i].name);
+    if (regs[i].wed && bySession[regs[i].wed]) bySession[regs[i].wed].push(regs[i].name);
+  }
+
+  var html = '';
+  html += buildSummarySection('Tuesday &middot; June 16',  SESSIONS.tuesday,   counts, 'tue-h');
+  html += buildSummarySection('Wednesday &middot; June 17', SESSIONS.wednesday, counts, 'wed-h');
+
+  html += '<div class="session-list-section"><h3>Registrants by Session</h3>';
+  for (var i=0;i<ALL_SESSIONS.length;i++) {
+    var s = ALL_SESSIONS[i];
+    var pill = s.color === 'visit' ? 'visit-pill' : (s.color === 'wed' ? 'wed-pill' : 'tue-pill');
+    var dayLabel = SESSIONS.tuesday.indexOf(s) >= 0 ? 'Tue 16' : 'Wed 17';
+    var names = bySession[s.id];
+    html += '<div class="session-breakdown">'
+      + '<div class="session-breakdown-header" onclick="toggleBreakdown(\'bd_' + s.id + '\')">'
+      + '<div class="sb-title"><span class="pill ' + pill + '">' + dayLabel + '</span>' + s.name + '</div>'
+      + '<div class="sb-count">' + names.length + ' / ' + s.cap + ' registered</div></div>'
+      + '<div class="session-breakdown-body" id="bd_' + s.id + '">';
+    if (names.length === 0) {
+      html += '<div class="sb-registrant" style="color:var(--muted)">No registrations yet.</div>';
+    } else {
+      for (var j=0;j<names.length;j++) {
+        html += '<div class="sb-registrant"><span class="sb-num">' + (j+1) + '</span>' + names[j] + '</div>';
+      }
+    }
+    html += '</div></div>';
+  }
+  html += '</div>';
+
+  html += '<div class="table-section"><h3>All Registrations (' + regs.length + ')</h3>';
+  if (regs.length === 0) {
+    html += '<div class="empty-state"><div class="big">&#128235;</div>No registrations yet.</div>';
+  } else {
+    html += '<table class="reg-table"><thead><tr><th>#</th><th>Name</th><th>Tuesday Session</th><th>Wednesday Session</th><th>Registered At</th></tr></thead><tbody>';
+    for (var i=0;i<regs.length;i++) {
+      var r    = regs[i];
+      var tueS = getSessionById(r.tue);
+      var wedS = getSessionById(r.wed);
+      var tuePill = tueS && tueS.color === 'visit' ? 'visit-pill' : 'tue-pill';
+      var ts = r.ts ? new Date(r.ts).toLocaleDateString('en-GB', {day:'2-digit',month:'short'}) + ' ' + new Date(r.ts).toLocaleTimeString('en-GB', {hour:'2-digit',minute:'2-digit'}) : '-';
+      html += '<tr>'
+        + '<td style="color:var(--muted);font-size:12px">' + (i+1) + '</td>'
+        + '<td><strong>' + (r.name||'-') + '</strong></td>'
+        + '<td><span class="pill ' + tuePill + '">' + (tueS ? tueS.name : '-') + '</span></td>'
+        + '<td><span class="pill wed-pill">' + (wedS ? wedS.name : '-') + '</span></td>'
+        + '<td class="ts-cell">' + ts + '</td>'
+        + '</tr>';
+    }
+    html += '</tbody></table>';
+  }
+  html += '</div>';
+  document.getElementById('adminContent').innerHTML = html;
+}
+
+function buildSummarySection(title, sessions, liveCounts, headClass) {
+  var html = '<div class="summary-section"><h3 class="' + headClass + '">' + title + '</h3><div class="summary-grid">';
+  for (var i=0;i<sessions.length;i++) {
+    var s = sessions[i];
+    var cnt = liveCounts[s.id] || 0;
+    var pct = Math.min(100, Math.round(cnt / s.cap * 100));
+    var barCls = s.color === 'visit' ? 'visit' : (s.color === 'wed' ? 'wed' : 'tue');
+    var countColor = s.color === 'wed' ? 'var(--accent2)' : (s.color === 'visit' ? 'var(--success)' : 'var(--accent)');
+    html += '<div class="summary-card">'
+      + '<div class="s-name">' + s.name + '</div>'
+      + '<div class="s-count" style="color:' + countColor + '">' + cnt + '</div>'
+      + '<div class="s-cap">of ' + s.cap + ' spots filled</div>'
+      + '<div class="s-bar-wrap"><div class="s-bar ' + barCls + '" style="width:' + pct + '%"></div></div>'
+      + '</div>';
+  }
+  html += '</div></div>';
+  return html;
+}
+
+function toggleBreakdown(id) {
+  var el = document.getElementById(id);
+  if (el) el.className = el.className === 'session-breakdown-body open' ? 'session-breakdown-body' : 'session-breakdown-body open';
+}
+
+// ── Excel export ──
+function exportExcel() {
+  var regs = loadRegistrations();
+  if (regs.length === 0) { showToast('No registrations to export.', 'error'); return; }
+
+  var wb = XLSX.utils.book_new();
+
+  // Sheet 1: All registrations
+  var allData = [['#', 'Name', 'Tuesday Session', 'Wednesday Session', 'Registered At']];
+  for (var i=0;i<regs.length;i++) {
+    var r    = regs[i];
+    var tueS = getSessionById(r.tue);
+    var wedS = getSessionById(r.wed);
+    allData.push([i+1, r.name||'', tueS?tueS.name:'', wedS?wedS.name:'', r.ts?new Date(r.ts).toLocaleString():'']);
+  }
+  var ws1 = XLSX.utils.aoa_to_sheet(allData);
+  ws1['!cols'] = [{wch:4},{wch:28},{wch:36},{wch:32},{wch:22}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'All Registrations');
+
+  // Sheet 2: Counts per session
+  var countData = [['Session', 'Day', 'Type', 'Registered', 'Capacity', 'Remaining']];
+  for (var i=0;i<ALL_SESSIONS.length;i++) {
+    var s   = ALL_SESSIONS[i];
+    var cnt = loadCounts()[s.id] || 0;
+    var day = SESSIONS.tuesday.indexOf(s) >= 0 ? 'Tuesday, June 16' : 'Wednesday, June 17';
+    countData.push([s.name, day, s.tag, cnt, s.cap, s.cap - cnt]);
+  }
+  var ws2 = XLSX.utils.aoa_to_sheet(countData);
+  ws2['!cols'] = [{wch:36},{wch:22},{wch:14},{wch:12},{wch:10},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Session Summary');
+
+  XLSX.writeFile(wb, 'SCL_Summer_Event_Registrations.xlsx');
+}
+
+// Init
+counts = loadCounts();
+renderAll();
+</script>
+</body>
+</html>
